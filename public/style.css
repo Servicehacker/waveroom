@@ -635,3 +635,38 @@ button { border-radius: 999px; }
 @media (max-width: 600px) { .topbar { flex-wrap: wrap; gap: 10px; } .glass-panel { border-radius: 22px; } }
 @media (prefers-reduced-motion: reduce) { .ambient-bg, .is-playing .np-bars i { animation: none; } }
 [hidden] { display: none !important; }
+
+/* Fluid glass */
+.ambient-bg { background: linear-gradient(130deg, #12083a, #073b5c, #3b0d4f, #12083a); background-size: 300% 300%; }
+.blobs { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.blobs i { position: absolute; width: 75vmax; height: 75vmax; border-radius: 50%; animation: float 18s ease-in-out infinite alternate; }
+.blobs i:nth-child(1) { background: radial-gradient(circle, #ff4d9d 0 30%, transparent 68%); top: -25vmax; left: -30vmax; }
+.blobs i:nth-child(2) { background: radial-gradient(circle, #22d3ee 0 28%, transparent 68%); top: 30vh; right: -40vmax; animation-duration: 23s; animation-delay: -8s; }
+.blobs i:nth-child(3) { background: radial-gradient(circle, #8b5cf6 0 32%, transparent 68%); bottom: -35vmax; left: -20vmax; animation-duration: 29s; animation-delay: -14s; }
+@keyframes float { to { transform: translate(22vw, 18vh) scale(1.25); } }
+.glass-panel, .now-playing, .add-music, .app-shell button {
+  background: linear-gradient(135deg, rgba(255,255,255,.14), rgba(255,255,255,.02) 45%, rgba(255,255,255,.09));
+  border: 1px solid rgba(255,255,255,.18);
+  box-shadow: inset 1.5px 1.5px 1px rgba(255,255,255,.45), inset -1px -1px 1px rgba(255,255,255,.22), inset 0 0 22px rgba(255,255,255,.09), 0 12px 32px rgba(5,0,30,.3);
+  backdrop-filter: blur(10px) saturate(190%); -webkit-backdrop-filter: blur(10px) saturate(190%);
+}
+/* Edge refraction on the larger panels; Chromium only, others keep the blur above */
+.chromium .player-stage, .chromium .sidebar { backdrop-filter: url(#liquid) blur(6px) saturate(190%); }
+.settings-popover, .composer-popover { background: rgba(35,20,75,.88); }
+.app-shell #play-pause-btn { background: rgba(255,255,255,.88); color: #1a0d3d; }
+.app-shell button:active { transform: scale(.94); }
+.app-shell button { transition: transform .25s cubic-bezier(.3,1.8,.5,1); }
+.app-shell input:not([type=range]), .app-shell select, .app-shell textarea { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); border-radius: 999px; box-shadow: inset 0 2px 8px rgba(0,0,0,.18); }
+.app-shell textarea { border-radius: 18px; }
+.visualizer-frame { background: rgba(255,255,255,.04); border-radius: 26px; box-shadow: inset 0 0 30px rgba(255,255,255,.1); }
+.topbar { border: 0; }
+@media (prefers-reduced-motion: reduce) { .blobs i { animation: none; } }
+/* The page background was painting over the moving colours */
+html { background: #12083a; }
+body { background: transparent; }
+.app-shell #copy-link-btn { background: rgba(255,255,255,.85); color: #1a0d3d; }
+/* Keep small text readable over bright colours */
+.blobs { opacity: .72; }
+.app-shell { --text-muted: rgba(255,255,255,.82); --muted: rgba(255,255,255,.82); text-shadow: 0 1px 6px rgba(10,0,40,.35); }
+#track-artist, .time-row, .room-heading span { color: rgba(255,255,255,.85); }
+#play-pause-btn, #copy-link-btn { text-shadow: none; }
