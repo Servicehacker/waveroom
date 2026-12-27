@@ -666,6 +666,7 @@
   volumeSlider.addEventListener('input', () => {
     const val = Number(volumeSlider.value);
     audioEl.volume = val;
+    applyVolume();
     if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(val, audioCtx.currentTime, 0.02);
   });
   muteBtn.addEventListener('click', () => {
@@ -916,7 +917,7 @@
         videoId,
         playerVars: { playsinline: 1, rel: 0 },
         events: {
-          onReady: () => { ytReady = true; applyYouTube(); },
+          onReady: () => { ytReady = true; applyVolume(); applyYouTube(); },
           onStateChange: (e) => { if (e.data === 0 && roomState.isPlaying) send({ type: 'next' }); },
           onError: () => showToast('This video can’t be played here')
         }
@@ -930,6 +931,13 @@
       tag.src = 'https://www.youtube.com/iframe_api';
       document.head.appendChild(tag);
     }
+  }
+
+  function applyVolume() {
+    if (!ytReady) return;
+    const v = Math.round(Number(volumeSlider.value) * 100);
+    yt.setVolume(v);
+    if (v > 0) yt.unMute(); else yt.mute();
   }
 
   function applyYouTube() {
