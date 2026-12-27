@@ -240,17 +240,42 @@ app.post('/api/upload-gif', uploadGif.single('gif'), (req, res) => {
 });
 
 app.get('/api/lyrics', async (req, res) => {
-  const title = String(req.query.title || '').trim();
-  const artist = String(req.query.artist || '').trim();
-  if (!title) return res.json({ lrc: '' });
+  const q = String(req.query.q || `${req.query.title || ''} ${req.query.artist || ''}`).trim().slice(0, 150);
+  if (!q) return res.json({ lrc: '' });
   try {
-    const url = `https://lrclib.net/api/get?track_name=${encodeURIComponent(title)}&artist_name=${encodeURIComponent(artist)}`;
-    const r = await fetch(url, { signal: AbortSignal.timeout(4000) });
-    if (!r.ok) return res.json({ lrc: '' });
-    const data = await r.json();
-    return res.json({ lrc: data.syncedLyrics || data.plainLyrics || '' });
+    const r = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(8000) });
+    const list = r.ok ? await r.json() : [];
+    const hit = list.find((x) => x.syncedLyrics) || list.find((x) => x.plainLyrics);
+    res.json({ lrc: (hit && (hit.syncedLyrics || hit.plainLyrics)) || '' });
   } catch {
-    return res.json({ lrc: '' });
+    res.json({ lrc: '' });
+  }
+});
+
+// Song search. Needs a YouTube Data API key in YT_API_KEY.
+const searchCache = new Map();
+const unescapeHtml = (t) => String(t).replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+app.get('/api/search', async (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 100);
+  if (!q) return res.json({ items: [] });
+  if (!process.env.YT_API_KEY) return res.status(503).json({ error: 'Search is not set up yet: add YT_API_KEY in Render.' });
+  const key = q.toLowerCase();
+  if (searchCache.has(key)) return res.json({ items: searchCache.get(key) });
+  try {
+    const params = new URLSearchParams({ part: 'snippet', type: 'video', videoEmbeddable: 'true', videoCategoryId: '10', maxResults: '6', q, key: process.env.YT_API_KEY });
+    const r = await fetch(`https://www.googleapis.com/youtube/v3/search?${params}`, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return res.status(502).json({ error: r.status === 403 ? 'YouTube refused the search: check the key or daily limit.' : 'Search failed. Try again.' });
+    const items = ((await r.json()).items || []).map((x) => ({
+      videoId: x.id.videoId,
+      title: unescapeHtml(x.snippet.title),
+      artist: unescapeHtml(x.snippet.channelTitle).replace(/ - Topic$|VEVO$/i, ''),
+      thumb: `/api/art?v=${x.id.videoId}`
+    }));
+    if (searchCache.size > 200) searchCache.clear();
+    searchCache.set(key, items);
+    res.json({ items });
+  } catch {
+    res.status(502).json({ error: 'Search failed. Try again.' });
   }
 });
 
