@@ -238,6 +238,12 @@
     parsedLyrics = parseLrc(lrcText);
     activeLyricIdx = -1;
     lyricsLinesEl.innerHTML = '';
+    if (parsedLyrics.length === 0 && lrcText) {
+      const plain = lyricsLinesEl.appendChild(document.createElement('div'));
+      plain.style.whiteSpace = 'pre-wrap';
+      plain.textContent = lrcText;
+      return;
+    }
     if (parsedLyrics.length === 0) {
       lyricsLinesEl.innerHTML = `<p class="helper-note" style="padding:20px 0;">No synced lyrics yet. Watch the live equalizer or click “Paste .LRC” above.</p>`;
       return;
@@ -316,6 +322,51 @@
     });
   }
 
+  let shownLrc = '';
+  const lyricsTried = new Set();
+  async function findLyrics(track) {
+    if (track.lrc || track.type === 'synth' || lyricsTried.has(track.id) || /^(YouTube|Spotify) Link$/.test(track.title)) return;
+    lyricsTried.add(track.id);
+    // Video titles carry extras that stop lyrics matching
+    const title = track.title.replace(/[([{].*?[)\]}]/g, ' ').replace(/\|.*$|official|lyrics?|video|audio/gi, ' ');
+    const artist = /\s[-–—]\s/.test(title) || /^(YouTube|Spotify)$|Added by/.test(track.artist) ? '' : track.artist;
+    const q = `${title} ${artist}`.replace(/[-–—]/g, ' ').replace(/\s+/g, ' ').trim();
+    try {
+      const data = await (await fetch(`/api/lyrics?q=${encodeURIComponent(q)}`)).json();
+      const now = roomState.queue[roomState.currentIndex];
+      if (data.lrc && now && now.id === track.id && !now.lrc) send({ type: 'setLyrics', lrc: data.lrc });
+    } catch { /* lyrics are optional */ }
+  }
+
+  // Song search: tap a result to queue it
+  const searchForm = document.getElementById('search-form');
+  const searchResults = document.getElementById('search-results');
+  searchForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const q = document.getElementById('search-input').value.trim();
+    if (!q) return;
+    searchResults.textContent = 'Searching…';
+    try {
+      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+      if (!res.ok || !data.items.length) { searchResults.textContent = data.error || 'No songs found.'; return; }
+      searchResults.textContent = '';
+      data.items.forEach((item) => {
+        const row = searchResults.appendChild(document.createElement('button'));
+        row.type = 'button';
+        row.className = 'result';
+        row.innerHTML = `<img src="${item.thumb}" alt=""><span><b>${escapeHtml(item.title)}</b><small>${escapeHtml(item.artist)}</small></span><em>Add</em>`;
+        row.addEventListener('click', () => {
+          send({ type: 'addTrack', playNow: false, track: { title: item.title, artist: item.artist, type: 'youtube', videoId: item.videoId, duration: 0 } });
+          row.querySelector('em').textContent = 'Added';
+          row.disabled = true;
+        });
+      });
+    } catch {
+      searchResults.textContent = 'Search failed. Check your connection.';
+    }
+  });
+
   function syncAudioAndArtwork() {
     if (!roomState) return;
     const track = roomState.queue[roomState.currentIndex];
@@ -324,10 +375,15 @@
     const expectedPos = getExpectedPosition();
     const isNewTrack = currentTrackId !== track.id;
 
+    if (isNewTrack || shownLrc !== (track.lrc || '')) {
+      shownLrc = track.lrc || '';
+      renderLyrics(shownLrc);
+    }
+    findLyrics(track);
+
     if (isNewTrack) {
       currentTrackId = track.id;
       applyPalette(track.palette);
-      renderLyrics(track.lrc || '');
       stopSynth();
 
       // Live / static artwork
