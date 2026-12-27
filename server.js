@@ -293,6 +293,28 @@ app.get('/api/auth/spotify/login', (_req, res) => {
   res.redirect(`https://accounts.spotify.com/authorize?${params}`);
 });
 
+// Cover art served from our own address so the page can read its colours
+app.get('/api/art', async (req, res) => {
+  const yt = String(req.query.v || '');
+  const sp = String(req.query.s || '');
+  try {
+    let url;
+    if (/^[\w-]{11}$/.test(yt)) url = `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`;
+    else if (/^(track|album|playlist|episode)\/[A-Za-z0-9]+$/.test(sp)) {
+      const info = await fetch(`https://open.spotify.com/oembed?url=https://open.spotify.com/${sp}`, { signal: AbortSignal.timeout(6000) });
+      url = (await info.json()).thumbnail_url;
+    }
+    if (!url) return res.sendStatus(404);
+    const img = await fetch(url, { signal: AbortSignal.timeout(6000) });
+    if (!img.ok) return res.sendStatus(404);
+    res.set('Content-Type', img.headers.get('content-type') || 'image/jpeg');
+    res.set('Cache-Control', 'public, max-age=86400');
+    res.send(Buffer.from(await img.arrayBuffer()));
+  } catch {
+    res.sendStatus(502);
+  }
+});
+
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', rooms: rooms.size, serverTime: Date.now() });
 });
