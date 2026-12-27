@@ -688,3 +688,19 @@ body { background: transparent; }
 .blobs i:nth-child(2) { background: radial-gradient(circle, var(--bg2) 0 28%, transparent 68%); animation-duration: 14s; }
 .blobs i:nth-child(3) { background: radial-gradient(circle, var(--bg3) 0 32%, transparent 68%); animation-duration: 17s; }
 .ambient-bg { background: linear-gradient(130deg, #0d0826, color-mix(in srgb, var(--bg1) 40%, #0d0826), color-mix(in srgb, var(--bg2) 40%, #0d0826), #0d0826); background-size: 300% 300%; }
+
+/* Silk background */
+#silk { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.has-silk .blobs, .has-silk .ambient-bg { display: none; }
+/* Jelly sliders */
+.app-shell input[type=range] { -webkit-appearance: none; appearance: none; height: 16px; border-radius: 99px; background: linear-gradient(90deg, var(--bg1), var(--bg2)) 0 0 / var(--p, 0%) 100% no-repeat, rgba(255,255,255,.14); box-shadow: inset 0 2px 6px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.25); }
+.app-shell input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 26px; border-radius: 50%; border: 1px solid rgba(255,255,255,.8); background: linear-gradient(145deg, rgba(255,255,255,.95), rgba(255,255,255,.35)); box-shadow: inset 0 -3px 8px var(--bg1), 0 5px 14px rgba(0,0,0,.4); transition: transform .45s cubic-bezier(.3,2.6,.4,1); }
+.app-shell input[type=range]:active::-webkit-slider-thumb { transform: scale(1.7, 1.15); }
+/* Glass logo reveal */
+.reveal { position: fixed; inset: 0; z-index: 99; display: grid; place-items: center; background: #0a0620; pointer-events: none; animation: gone .6s 1.6s forwards; }
+.reveal-tile { width: 150px; height: 150px; border-radius: 38px; display: flex; gap: 9px; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,.35); background: linear-gradient(135deg, rgba(255,255,255,.22), rgba(255,255,255,.04)); box-shadow: inset 2px 2px 2px rgba(255,255,255,.6), inset 0 0 30px rgba(255,255,255,.15), 0 0 60px var(--bg1); animation: pop .9s cubic-bezier(.3,1.9,.4,1) both; }
+.reveal-tile i { width: 11px; height: 26px; border-radius: 9px; background: linear-gradient(var(--bg2), var(--bg1)); animation: bar .5s ease-in-out infinite alternate; }
+.reveal-tile i:nth-child(even) { animation-delay: -.3s; } .reveal-tile i:nth-child(3) { animation-delay: -.15s; }
+@keyframes pop { from { transform: scale(.3) rotate(-18deg); opacity: 0; } }
+@keyframes gone { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .reveal { display: none; } }
