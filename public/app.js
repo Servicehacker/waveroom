@@ -361,6 +361,8 @@
       else liveArtworkVideo.pause();
     }
 
+    syncEmbed(track, expectedPos);
+
     if (track.type === 'url') {
       stopSynth();
       if (roomState.isPlaying) {
@@ -381,6 +383,7 @@
       if (!audioEl.paused) audioEl.pause();
       if (roomState.isPlaying) {
         if (!synthTimer || isNewTrack) startSynth(track.preset, expectedPos);
+        syncOverlayBtn.hidden = !!audioCtx && audioCtx.state === 'running';
       } else {
         stopSynth();
       }
@@ -408,8 +411,12 @@
       totalTimeEl.textContent = dur > 0 ? formatTime(dur) : '--:--';
     }
 
-    playIcon.hidden = roomState.isPlaying;
-    pauseIcon.hidden = !roomState.isPlaying;
+    if (track) {
+      document.getElementById('np-state').textContent = roomState.isPlaying ? 'Now playing' : 'Paused';
+      document.getElementById('now-playing').classList.toggle('is-playing', roomState.isPlaying);
+    }
+    playIcon.toggleAttribute('hidden', roomState.isPlaying);
+    pauseIcon.toggleAttribute('hidden', !roomState.isPlaying);
     playPauseBtn.setAttribute('aria-label', roomState.isPlaying ? 'Pause' : 'Play');
 
     // Queue
@@ -644,7 +651,11 @@
     if (!roomState) return;
     send({ type: roomState.isPlaying ? 'pause' : 'play', positionSec: getExpectedPosition() });
   });
-  syncOverlayBtn.addEventListener('click', () => { ensureAudioContext(); audioEl.play().then(() => { syncOverlayBtn.hidden = true; }).catch(() => {}); });
+  syncOverlayBtn.addEventListener('click', () => {
+    ensureAudioContext();
+    audioCtx.resume().then(() => { syncOverlayBtn.hidden = true; }).catch(() => {});
+    audioEl.play().catch(() => {});
+  });
   prevBtn.addEventListener('click', () => { ensureAudioContext(); send({ type: 'prev' }); });
   nextBtn.addEventListener('click', () => { ensureAudioContext(); send({ type: 'next' }); });
   seekSlider.addEventListener('input', () => { isSeeking = true; currentTimeEl.textContent = formatTime(Number(seekSlider.value)); });
@@ -818,6 +829,59 @@
     showToast(`Added "${title}"`);
   });
 
+  // YouTube is kept in sync; Spotify's embed is controlled by each listener.
+  const embedHost = document.getElementById('embed-host');
+  let embedKey = '', yt = null, ytReady = false, want = null;
+
+  function syncEmbed(track, pos) {
+    const key = track.videoId ? 'y:' + track.videoId : track.spotifyUri ? 's:' + track.spotifyUri : '';
+    want = { pos, at: Date.now(), playing: roomState.isPlaying };
+    if (key !== embedKey) {
+      if (yt) { yt.destroy(); yt = null; }
+      ytReady = false;
+      embedKey = key;
+      embedHost.innerHTML = '';
+      embedHost.parentElement.classList.toggle('has-embed', !!key);
+      if (track.videoId) loadYouTube(track.videoId, key);
+      else if (/^(track|album|playlist|episode)\/[A-Za-z0-9]+$/.test(track.spotifyUri || '')) {
+        embedHost.innerHTML = `<iframe src="https://open.spotify.com/embed/${track.spotifyUri}" allow="autoplay; encrypted-media" title="Spotify player"></iframe>`;
+      }
+    }
+    applyYouTube();
+  }
+
+  function loadYouTube(videoId, key) {
+    const make = () => {
+      if (embedKey !== key || yt) return;
+      const el = embedHost.appendChild(document.createElement('div'));
+      yt = new YT.Player(el, {
+        videoId,
+        playerVars: { playsinline: 1, rel: 0 },
+        events: {
+          onReady: () => { ytReady = true; applyYouTube(); },
+          onStateChange: (e) => { if (e.data === 0 && roomState.isPlaying) send({ type: 'next' }); },
+          onError: () => showToast('This video can’t be played here')
+        }
+      });
+    };
+    if (window.YT && window.YT.Player) return make();
+    window.onYouTubeIframeAPIReady = make;
+    if (!document.getElementById('yt-api')) {
+      const tag = document.createElement('script');
+      tag.id = 'yt-api';
+      tag.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(tag);
+    }
+  }
+
+  function applyYouTube() {
+    if (!ytReady || !want) return;
+    const target = want.pos + (want.playing ? (Date.now() - want.at) / 1000 : 0);
+    if (Math.abs(yt.getCurrentTime() - target) > 1.5) yt.seekTo(target, true);
+    if (want.playing) { if (yt.getPlayerState() !== 1) yt.playVideo(); }
+    else if (yt.getPlayerState() === 1) yt.pauseVideo();
+  }
+
   playlistForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const raw = playlistUrlInput.value.trim();
@@ -828,13 +892,21 @@
       showToast('Paste a YouTube or Spotify link');
       return;
     }
+    const videoId = (raw.match(/(?:[?&]v=|youtu\.be\/|\/shorts\/|\/live\/)([\w-]{11})/) || [])[1];
+    const sp = raw.match(/spotify\.com\/(?:intl-[\w-]+\/)?(track|album|playlist|episode)\/([A-Za-z0-9]+)/);
+    if (isSpotify ? !sp : !videoId) {
+      showToast(isSpotify ? 'Use a full open.spotify.com link' : 'Use a link to a single song or video');
+      return;
+    }
     const label = playlistTitleInput.value.trim() || (isSpotify ? 'Spotify Link' : 'YouTube Link');
     send({
       type: 'addTrack',
-      playNow: false,
+      playNow: true,
       track: {
+        videoId: isSpotify ? undefined : videoId,
+        spotifyUri: sp ? `${sp[1]}/${sp[2]}` : undefined,
         title: label,
-        artist: isSpotify ? 'Spotify (configure .env for playback)' : 'YouTube (configure .env for playback)',
+        artist: isSpotify ? 'Spotify' : 'YouTube',
         type: isSpotify ? 'spotify' : 'youtube',
         palette: isSpotify
           ? { primary: '#0c1c13', secondary: '#1db954', tertiary: '#89d4a2' }
@@ -844,7 +916,7 @@
     });
     playlistUrlInput.value = '';
     playlistTitleInput.value = '';
-    showToast(`Queued ${label}`);
+    showToast(`Added ${label}`);
   });
 
   // Dynamic Artwork-Tinted Equalizer Loop
