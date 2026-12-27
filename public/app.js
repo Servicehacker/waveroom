@@ -361,6 +361,7 @@
       else liveArtworkVideo.pause();
     }
 
+    paintBackground(track);
     syncEmbed(track, expectedPos);
 
     if (track.type === 'url') {
@@ -834,6 +835,61 @@
   // YouTube is kept in sync; Spotify's embed is controlled by each listener.
   const embedHost = document.getElementById('embed-host');
   let embedKey = '', yt = null, ytReady = false, want = null;
+
+  let artKey = '';
+  function setColours(list) {
+    list.forEach((c, i) => document.documentElement.style.setProperty(`--bg${i + 1}`, c));
+  }
+
+  function paintBackground(track) {
+    const src = track.videoId ? `/api/art?v=${track.videoId}`
+      : track.spotifyUri ? `/api/art?s=${encodeURIComponent(track.spotifyUri)}`
+      : track.artworkUrl || '';
+    const key = track.id + src;
+    if (key === artKey) return;
+    artKey = key;
+    const p = track.palette || {};
+    setColours([p.secondary || '#ff4d9d', p.tertiary || '#22d3ee', `color-mix(in srgb, ${p.secondary || '#8b5cf6'} 50%, #5b4dff)`]);
+    if (!src) return;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (artKey !== key) return;
+      try { const found = coverColours(img); if (found) setColours(found); } catch { /* keep the track palette */ }
+    };
+    img.src = src;
+  }
+
+  // Three common, colourful and clearly different colours from the cover
+  function coverColours(img) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 40;
+    const x = c.getContext('2d');
+    x.drawImage(img, 0, 0, 40, 40);
+    const d = x.getImageData(0, 0, 40, 40).data, bins = new Map();
+    for (let i = 0; i < d.length; i += 4) {
+      const [r, g, b] = [d[i], d[i + 1], d[i + 2]];
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      if (max < 45 || min > 225) continue;
+      const k = (r >> 5) + ',' + (g >> 5) + ',' + (b >> 5);
+      const bin = bins.get(k) || { r: 0, g: 0, b: 0, n: 0, w: 0 };
+      bin.r += r; bin.g += g; bin.b += b; bin.n++; bin.w += 0.2 + (max - min) / max;
+      bins.set(k, bin);
+    }
+    const picks = [];
+    for (const bin of [...bins.values()].sort((a, b) => b.w - a.w)) {
+      const rgb = [bin.r, bin.g, bin.b].map((v) => v / bin.n);
+      if (picks.every((q) => Math.hypot(q[0] - rgb[0], q[1] - rgb[1], q[2] - rgb[2]) > 70)) picks.push(rgb);
+      if (picks.length === 3) break;
+    }
+    if (!picks.length) return null;
+    while (picks.length < 3) picks.push(picks[0].map((v) => v * 0.6));
+    // Lift dark covers so the colours still show
+    return picks.map((q) => {
+      const lift = Math.max(1, 170 / Math.max(...q));
+      return `rgb(${q.map((v) => Math.round(v * lift)).join(',')})`;
+    });
+  }
 
   function syncEmbed(track, pos) {
     const key = track.videoId ? 'y:' + track.videoId : track.spotifyUri ? 's:' + track.spotifyUri : '';

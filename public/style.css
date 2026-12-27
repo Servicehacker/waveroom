@@ -651,7 +651,6 @@ button { border-radius: 999px; }
   backdrop-filter: blur(10px) saturate(190%); -webkit-backdrop-filter: blur(10px) saturate(190%);
 }
 /* Edge refraction on the larger panels; Chromium only, others keep the blur above */
-.chromium .player-stage, .chromium .sidebar { backdrop-filter: url(#liquid) blur(6px) saturate(190%); }
 .settings-popover, .composer-popover { background: rgba(35,20,75,.88); }
 .app-shell #play-pause-btn { background: rgba(255,255,255,.88); color: #1a0d3d; }
 .app-shell button:active { transform: scale(.94); }
@@ -670,3 +669,22 @@ body { background: transparent; }
 .app-shell { --text-muted: rgba(255,255,255,.82); --muted: rgba(255,255,255,.82); text-shadow: 0 1px 6px rgba(10,0,40,.35); }
 #track-artist, .time-row, .room-heading span { color: rgba(255,255,255,.85); }
 #play-pause-btn, #copy-link-btn { text-shadow: none; }
+/* Sharp video: no filtering on the panel that holds the player */
+.app-shell .player-stage, .app-shell .sidebar { backdrop-filter: none; -webkit-backdrop-filter: none; background-color: rgba(18,8,50,.55); }
+.visualizer-frame.has-embed { background: #000; box-shadow: none; }
+/* Readable text */
+.blobs { opacity: .5; }
+.app-shell, .app-shell .chat-panel *:not(button), .app-shell .add-track-panel p { color: #fff; }
+.app-shell input::placeholder, .app-shell textarea::placeholder { color: rgba(255,255,255,.7); }
+.app-shell #play-pause-btn, .app-shell #copy-link-btn { color: #1a0d3d; }
+
+/* Background colours come from the current cover */
+@property --bg1 { syntax: '<color>'; inherits: true; initial-value: #ff4d9d; }
+@property --bg2 { syntax: '<color>'; inherits: true; initial-value: #22d3ee; }
+@property --bg3 { syntax: '<color>'; inherits: true; initial-value: #8b5cf6; }
+:root { transition: --bg1 1.6s, --bg2 1.6s, --bg3 1.6s; }
+.blobs { opacity: .65; }
+.blobs i:nth-child(1) { background: radial-gradient(circle, var(--bg1) 0 30%, transparent 68%); animation-duration: 11s; }
+.blobs i:nth-child(2) { background: radial-gradient(circle, var(--bg2) 0 28%, transparent 68%); animation-duration: 14s; }
+.blobs i:nth-child(3) { background: radial-gradient(circle, var(--bg3) 0 32%, transparent 68%); animation-duration: 17s; }
+.ambient-bg { background: linear-gradient(130deg, #0d0826, color-mix(in srgb, var(--bg1) 40%, #0d0826), color-mix(in srgb, var(--bg2) 40%, #0d0826), #0d0826); background-size: 300% 300%; }
