@@ -86,6 +86,7 @@ function Player() {
 <span id={"sync-label"}>{"Connecting"}</span>
 </div>
 </div>
+<div id="lyric-peek" aria-hidden="true"><b></b><span></span></div>
 <div className={"now-playing"} id={"now-playing"}><div className={"np-bars"} aria-hidden={"true"}><i /><i /><i /></div><div className={"np-text"}><small id={"np-state"}>{"Paused"}</small><h2 className={"track-title"} id={"track-title"}>{"Midnight Pulse"}</h2><p className={"track-artist"} id={"track-artist"}>{"Ammoi-sync Synth"}</p></div></div>
 <div className={"visualizer-frame"} id={"visualizer-frame"}>
 <video id={"live-artwork-video"} className={"artwork-media"} muted loop playsInline hidden />
@@ -133,6 +134,7 @@ function Player() {
 <input id={"volume-slider"} className={"volume-slider"} type={"range"} min={"0"} max={"1"} step={"0.01"} defaultValue={"0.75"} aria-label={"Volume"} />
 </div>
 </div>
+<nav className="player-nav"><button type="button" data-sheet="queue">☰ Queue</button><button type="button" id="sleep-btn">☾ Sleep timer</button><button type="button" data-sheet="lyrics">♪ Lyrics</button><button type="button" data-sheet="chat">✉ Chat</button></nav>
 <div className={"reaction-bar"} aria-label={"Quick reactions"}>
 <button className={"react-btn"} type={"button"} data-emoji={"🔥"}>{"🔥"}</button>
 <button className={"react-btn"} type={"button"} data-emoji={"✨"}>{"✨"}</button>
@@ -186,6 +188,7 @@ function Sidebar() {
 <button className={"side-tab"} type={"button"} data-side={"chat"}>{"Chat"}</button>
 </div>
 <div id={"side-lyrics"} className={"side-panel lyrics-panel"}>
+<button type="button" id="roman-btn" aria-pressed="true">Aa Romanised</button>
 <div className={"lyrics-header"}>
 <span id={"lyrics-state-badge"} className={"lyrics-badge"}>{"Paused"}</span>
 <button id={"edit-lyrics-btn"} className={"text-btn"} type={"button"}>{"Paste .LRC"}</button>
@@ -238,7 +241,8 @@ function App() {
   // Runs once, after the page is on screen
   useEffect(() => { startRoom(); }, []);
   return (
-<>
+<><button type="button" id="sheet-close" aria-label="Close">⌄</button>
+
 <div className={"ambient-bg"} id={"ambient-bg"} aria-hidden={"true"} />
 <div className={"blobs"} aria-hidden={"true"}><i /><i /><i /></div>
 <svg width={"0"} height={"0"} style={{"position": "absolute"}} aria-hidden={"true"}><filter id={"liquid"} x={"0"} y={"0"} width={"100%"} height={"100%"} colorInterpolationFilters={"sRGB"}><feTurbulence type={"fractalNoise"} baseFrequency={"0.008 0.012"} numOctaves={"2"} seed={"7"} result={"n"} /><feGaussianBlur in={"n"} stdDeviation={"2"} result={"s"} /><feDisplacementMap in={"SourceGraphic"} in2={"s"} scale={"55"} xChannelSelector={"R"} yChannelSelector={"G"} /></filter></svg>

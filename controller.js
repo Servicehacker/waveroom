@@ -1,3 +1,6 @@
+import anyAscii from 'any-ascii';
+import romanise from './romanise.js';
+
 // Room connection, playback, search and lyrics
 export default function startRoom() {
 (() => {
@@ -254,7 +257,11 @@ export default function startRoom() {
       const el = document.createElement('div');
       el.className = 'lyric-line';
       el.dataset.idx = idx;
-      el.textContent = line.text;
+      line.text.split(/(?<=\s)/).forEach((word) => {
+        el.appendChild(document.createElement('span')).textContent = word;
+      });
+      const roman = romanise(line.text, anyAscii);
+      if (roman !== line.text) el.appendChild(document.createElement('small')).textContent = roman;
       el.addEventListener('click', () => {
         ensureAudioContext();
         send({ type: 'seek', positionSec: line.time });
@@ -277,12 +284,37 @@ export default function startRoom() {
     if (idx !== activeLyricIdx) {
       activeLyricIdx = idx;
       const children = lyricsLinesEl.querySelectorAll('.lyric-line');
-      children.forEach((el, i) => el.classList.toggle('is-active', i === idx));
+      children.forEach((el, i) => {
+        el.classList.toggle('is-active', i === idx);
+        el.dataset.d = Math.min(3, Math.abs(i - idx));
+      });
       if (idx >= 0 && children[idx] && isPlaying) {
         children[idx].scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     }
   }
+
+  // Word highlight. The lyrics only time whole lines, so words are estimated by length.
+  function sweep() {
+    requestAnimationFrame(sweep);
+    const line = parsedLyrics[activeLyricIdx];
+    const el = lyricsLinesEl.querySelector('.lyric-line.is-active');
+    if (!line || !el || !roomState) return;
+    const words = el.querySelectorAll('span');
+    const next = parsedLyrics[activeLyricIdx + 1];
+    const length = Math.max(0.5, Math.min(next ? next.time - line.time : 5, words.length * 0.55 + 1));
+    let done = ((getExpectedPosition() - line.time) / length) * line.text.length;
+    words.forEach((w) => {
+      const fill = Math.max(0, Math.min(1, done / w.textContent.length));
+      w.style.setProperty('--f', fill);
+      w.classList.toggle('sung', fill > 0);
+      done -= w.textContent.length;
+    });
+  }
+  requestAnimationFrame(sweep);
+  document.getElementById('roman-btn').addEventListener('click', (e) => {
+    e.currentTarget.setAttribute('aria-pressed', lyricsPanelEl.classList.toggle('no-roman') ? 'false' : 'true');
+  });
 
   function formatTime(sec) {
     const s = Math.max(0, Math.floor(sec || 0));
@@ -485,6 +517,7 @@ export default function startRoom() {
       const li = document.createElement('li');
       li.className = 'queue-item' + (idx === roomState.currentIndex ? ' is-active' : '');
       li.innerHTML = `
+        ${item.videoId ? `<img class="queue-art" src="/api/art?v=${item.videoId}" alt="">` : '<span class="queue-art">♪</span>'}
         <div class="queue-item-info">
           <div class="queue-item-title">${escapeHtml(item.title)}</div>
           <div class="queue-item-artist">${escapeHtml(item.artist)}</div>
@@ -1106,6 +1139,24 @@ export default function startRoom() {
     }
     ctx.globalAlpha = 1;
   }
+
+  // Player layout: bottom buttons open the side panel as a sheet
+  const openSheet = (name) => {
+    document.body.dataset.sheet = name;
+    if (name) document.querySelector(`.side-tab[data-side="${name}"]`).click();
+  };
+  document.querySelectorAll('[data-sheet]').forEach((b) => b.addEventListener('click', () => openSheet(b.dataset.sheet)));
+  document.getElementById('sheet-close').addEventListener('click', () => openSheet(''));
+  document.getElementById('sleep-btn').addEventListener('click', () => {
+    sleepTimerSelect.selectedIndex = (sleepTimerSelect.selectedIndex + 1) % sleepTimerSelect.options.length;
+    sleepTimerSelect.dispatchEvent(new Event('change'));
+    showToast(`Sleep timer: ${sleepTimerSelect.selectedOptions[0].textContent}`);
+  });
+  const peek = document.getElementById('lyric-peek');
+  setInterval(() => {
+    peek.firstChild.textContent = parsedLyrics[activeLyricIdx]?.text || '';
+    peek.lastChild.textContent = parsedLyrics[activeLyricIdx + 1]?.text || '';
+  }, 250);
 
   drawVisualizer();
   connectWebSocket(roomId);
