@@ -147,7 +147,7 @@ function Player() {
 <div className={"add-tabs"} role={"tablist"}>
 <button className={"tab-btn is-active"} type={"button"} role={"tab"} data-tab={"upload"}>{"Upload"}</button>
 <button className={"tab-btn"} type={"button"} role={"tab"} data-tab={"url"}>{"Audio URL"}</button>
-<button className={"tab-btn"} type={"button"} role={"tab"} data-tab={"playlist"}>{"YouTube / Spotify"}</button>
+<button className={"tab-btn"} type={"button"} role={"tab"} data-tab={"playlist"}>{"YouTube"}</button>
 </div>
 <div id={"panel-upload"} className={"tab-panel"}>
 <label className={"dropzone"} htmlFor={"audio-file-input"} id={"dropzone"}>
@@ -164,7 +164,7 @@ function Player() {
 </div>
 </form>
 <form id={"playlist-form"} className={"tab-panel url-form"} hidden>
-<input id={"playlist-url-input"} className={"input-full"} type={"url"} placeholder={"Paste public YouTube or Spotify playlist/track link"} required />
+<input id={"playlist-url-input"} className={"input-full"} type={"url"} placeholder={"Paste a YouTube song or playlist link"} required />
 <div className={"url-row"}>
 <input id={"playlist-title-input"} className={"input-full"} type={"text"} maxLength={"80"} placeholder={"Optional label"} />
 <button className={"btn btn-primary"} type={"submit"}>{"Queue Link"}</button>
@@ -202,6 +202,7 @@ function Sidebar() {
 </form>
 </div>
 <div id={"side-queue"} className={"side-panel"} hidden>
+<div className="queue-tools"><button type="button" id="shuffle-btn">Shuffle</button><button type="button" id="clear-btn">Clear</button></div>
 <ul id={"queue-list"} className={"queue-list"} />
 </div>
 <div id={"side-listeners"} className={"side-panel"} hidden>

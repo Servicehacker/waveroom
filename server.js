@@ -279,17 +279,38 @@ app.get('/api/search', async (req, res) => {
   }
 });
 
+// Songs of a public playlist (first 50)
+app.get('/api/playlist', async (req, res) => {
+  const list = String(req.query.list || '');
+  const key = process.env.YT_API_KEY;
+  if (!/^[\w-]{10,64}$/.test(list)) return res.status(400).json({ error: 'That playlist link is not valid.' });
+  if (!key) return res.status(503).json({ error: 'Add YT_API_KEY in Render first.' });
+  const call = async (path, params) => {
+    const r = await fetch(`https://www.googleapis.com/youtube/v3/${path}?${new URLSearchParams({ ...params, key })}`, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error(String(r.status));
+    return (await r.json()).items || [];
+  };
+  try {
+    const entries = await call('playlistItems', { part: 'snippet', maxResults: '50', playlistId: list });
+    const ids = entries.map((x) => x.snippet.resourceId.videoId);
+    const videos = ids.length ? await call('videos', { part: 'snippet,status', id: ids.join(',') }) : [];
+    const items = videos.filter((v) => v.status.embeddable).map((v) => ({
+      videoId: v.id,
+      title: v.snippet.title,
+      artist: v.snippet.channelTitle.replace(/ - Topic$|VEVO$/i, '')
+    }));
+    res.json({ items });
+  } catch (err) {
+    res.status(502).json({ error: err.message === '404' ? 'Playlist not found. Make it Public or Unlisted.' : 'Could not load the playlist.' });
+  }
+});
+
 // Cover art served from our own address so the page can read its colours
 app.get('/api/art', async (req, res) => {
   const yt = String(req.query.v || '');
-  const sp = String(req.query.s || '');
   try {
     let url;
     if (/^[\w-]{11}$/.test(yt)) url = `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`;
-    else if (/^(track|album|playlist|episode)\/[A-Za-z0-9]+$/.test(sp)) {
-      const info = await fetch(`https://open.spotify.com/oembed?url=https://open.spotify.com/${sp}`, { signal: AbortSignal.timeout(6000) });
-      url = (await info.json()).thumbnail_url;
-    }
     if (!url) return res.sendStatus(404);
     const img = await fetch(url, { signal: AbortSignal.timeout(6000) });
     if (!img.ok) return res.sendStatus(404);
@@ -480,7 +501,7 @@ wss.on('connection', (ws) => {
       case 'addTrack': {
         const t = msg.track;
         if (!t || !t.title) return;
-        const cleanType = ['synth', 'url', 'youtube', 'spotify'].includes(t.type) ? t.type : 'url';
+        const cleanType = ['synth', 'url', 'youtube'].includes(t.type) ? t.type : 'url';
         if (cleanType === 'url' && !isSafeMediaUrl(t.url)) return;
         const cleanTrack = {
           id: t.id || `track-${crypto.randomBytes(5).toString('hex')}`,
@@ -490,7 +511,6 @@ wss.on('connection', (ws) => {
           preset: t.preset || undefined,
           url: cleanType === 'url' ? String(t.url).trim() : undefined,
           videoId: cleanType === 'youtube' ? String(t.videoId || '').slice(0, 20) : undefined,
-          spotifyUri: cleanType === 'spotify' ? String(t.spotifyUri || '').slice(0, 80) : undefined,
           artworkUrl: isSafeMediaUrl(t.artworkUrl) ? String(t.artworkUrl).trim() : undefined,
           liveArtworkUrl: isSafeMediaUrl(t.liveArtworkUrl) ? String(t.liveArtworkUrl).trim() : undefined,
           duration: Math.max(0, Number(t.duration) || 0),
@@ -511,6 +531,50 @@ wss.on('connection', (ws) => {
           activeRoom.isPlaying = true;
           activeRoom.updatedAt = now;
         }
+        broadcastState(activeRoom);
+        break;
+      }
+
+      case 'addMany': {
+        if (!Array.isArray(msg.tracks)) return;
+        msg.tracks.slice(0, Math.max(0, Math.min(50, 200 - activeRoom.queue.length)))
+          .filter((t) => t && /^[\w-]{11}$/.test(t.videoId))
+          .forEach((t) => activeRoom.queue.push({
+            id: `track-${crypto.randomBytes(5).toString('hex')}`,
+            title: String(t.title || 'YouTube song').slice(0, 120),
+            artist: String(t.artist || 'YouTube').slice(0, 80),
+            type: 'youtube',
+            videoId: t.videoId,
+            duration: 0
+          }));
+        broadcastState(activeRoom);
+        break;
+      }
+
+      case 'moveTrack':
+      case 'shuffle':
+      case 'clearQueue': {
+        if (!canControl()) return;
+        const queue = activeRoom.queue;
+        const current = queue[activeRoom.currentIndex];
+        if (!current) return;
+        if (msg.type === 'clearQueue') {
+          activeRoom.queue = [current];
+        } else if (msg.type === 'shuffle') {
+          // Only the songs still to come
+          for (let i = queue.length - 1; i > activeRoom.currentIndex + 1; i--) {
+            const j = activeRoom.currentIndex + 1 + Math.floor(Math.random() * (i - activeRoom.currentIndex));
+            [queue[i], queue[j]] = [queue[j], queue[i]];
+          }
+        } else {
+          const from = queue.findIndex((t) => t.id === msg.id);
+          if (from < 0 || from === activeRoom.currentIndex) return;
+          const [track] = queue.splice(from, 1);
+          let to = msg.to === 'next' ? queue.indexOf(current) + 1 : from + (msg.to === 'up' ? -1 : 1);
+          to = Math.max(0, Math.min(queue.length, to));
+          queue.splice(to, 0, track);
+        }
+        activeRoom.currentIndex = activeRoom.queue.indexOf(current);
         broadcastState(activeRoom);
         break;
       }

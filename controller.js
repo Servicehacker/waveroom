@@ -447,7 +447,7 @@ export default function startRoom() {
         stopSynth();
       }
     } else {
-      // YouTube / Spotify metadata entry queued without API keys
+      // YouTube metadata entry queued without API keys
       syncOverlayBtn.hidden = true;
       stopSynth();
       if (!audioEl.paused) audioEl.pause();
@@ -489,10 +489,15 @@ export default function startRoom() {
           <div class="queue-item-title">${escapeHtml(item.title)}</div>
           <div class="queue-item-artist">${escapeHtml(item.artist)}</div>
         </div>
+        ${idx === roomState.currentIndex ? '' : '<span class="queue-moves"><button type="button" data-to="next" aria-label="Play next">Next</button><button type="button" data-to="up" aria-label="Move up">↑</button><button type="button" data-to="down" aria-label="Move down">↓</button></span>'}
         ${roomState.queue.length > 1 ? `<button class="queue-remove" type="button" aria-label="Remove">&times;</button>` : ''}
       `;
       li.addEventListener('click', (e) => {
-        if (e.target.closest('.queue-remove')) {
+        const move = e.target.closest('[data-to]');
+        if (move) {
+          send({ type: 'moveTrack', id: item.id, to: move.dataset.to });
+          return;
+        } else if (e.target.closest('.queue-remove')) {
           send({ type: 'removeTrack', index: idx });
           return;
         }
@@ -891,7 +896,7 @@ export default function startRoom() {
     showToast(`Added "${title}"`);
   });
 
-  // YouTube is kept in sync; Spotify's embed is controlled by each listener.
+  // YouTube is kept in sync; 
   const embedHost = document.getElementById('embed-host');
   let embedKey = '', yt = null, ytReady = false, want = null;
 
@@ -902,7 +907,6 @@ export default function startRoom() {
 
   function paintBackground(track) {
     const src = track.videoId ? `/api/art?v=${track.videoId}`
-      : track.spotifyUri ? `/api/art?s=${encodeURIComponent(track.spotifyUri)}`
       : track.artworkUrl || '';
     const key = track.id + src;
     if (key === artKey) return;
@@ -951,7 +955,7 @@ export default function startRoom() {
   }
 
   function syncEmbed(track, pos) {
-    const key = track.videoId ? 'y:' + track.videoId : track.spotifyUri ? 's:' + track.spotifyUri : '';
+    const key = track.videoId || '';
     want = { pos, at: Date.now(), playing: roomState.isPlaying };
     if (key !== embedKey) {
       if (yt) { yt.destroy(); yt = null; }
@@ -960,9 +964,6 @@ export default function startRoom() {
       embedHost.innerHTML = '';
       embedHost.parentElement.classList.toggle('has-embed', !!key);
       if (track.videoId) loadYouTube(track.videoId, key);
-      else if (/^(track|album|playlist|episode)\/[A-Za-z0-9]+$/.test(track.spotifyUri || '')) {
-        embedHost.innerHTML = `<iframe src="https://open.spotify.com/embed/${track.spotifyUri}" allow="autoplay; encrypted-media" title="Spotify player"></iframe>`;
-      }
     }
     applyYouTube();
   }
@@ -1006,35 +1007,51 @@ export default function startRoom() {
     else if (yt.getPlayerState() === 1) yt.pauseVideo();
   }
 
+  document.getElementById('shuffle-btn').addEventListener('click', () => send({ type: 'shuffle' }));
+  document.getElementById('clear-btn').addEventListener('click', () => send({ type: 'clearQueue' }));
+  // Runs before the single-song handler; "RD" mixes are not real playlists
+  playlistForm.addEventListener('submit', async (e) => {
+    const list = (playlistUrlInput.value.match(/[?&]list=([\w-]+)/) || [])[1];
+    if (!list || list.startsWith('RD') || !/youtu/.test(playlistUrlInput.value)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    showToast('Loading playlist…');
+    try {
+      const res = await fetch(`/api/playlist?list=${list}`);
+      const data = await res.json();
+      if (!res.ok || !data.items.length) return showToast(data.error || 'No playable songs found');
+      send({ type: 'addMany', tracks: data.items });
+      playlistUrlInput.value = '';
+      showToast(`Added ${data.items.length} songs`);
+    } catch {
+      showToast('Could not load the playlist');
+    }
+  });
+
   playlistForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const raw = playlistUrlInput.value.trim();
     if (!raw) return;
-    const isSpotify = raw.includes('spotify.com');
     const isYoutube = raw.includes('youtube.com') || raw.includes('youtu.be');
-    if (!isSpotify && !isYoutube) {
-      showToast('Paste a YouTube or Spotify link');
+    if (!isYoutube) {
+      showToast('Paste a YouTube link');
       return;
     }
     const videoId = (raw.match(/(?:[?&]v=|youtu\.be\/|\/shorts\/|\/live\/)([\w-]{11})/) || [])[1];
-    const sp = raw.match(/spotify\.com\/(?:intl-[\w-]+\/)?(track|album|playlist|episode)\/([A-Za-z0-9]+)/);
-    if (isSpotify ? !sp : !videoId) {
-      showToast(isSpotify ? 'Use a full open.spotify.com link' : 'Use a link to a single song or video');
+    if (!videoId) {
+      showToast('Use a link to a single song or video');
       return;
     }
-    const label = playlistTitleInput.value.trim() || (isSpotify ? 'Spotify Link' : 'YouTube Link');
+    const label = playlistTitleInput.value.trim() || 'YouTube Link';
     send({
       type: 'addTrack',
       playNow: true,
       track: {
-        videoId: isSpotify ? undefined : videoId,
-        spotifyUri: sp ? `${sp[1]}/${sp[2]}` : undefined,
+        videoId,
         title: label,
-        artist: isSpotify ? 'Spotify' : 'YouTube',
-        type: isSpotify ? 'spotify' : 'youtube',
-        palette: isSpotify
-          ? { primary: '#0c1c13', secondary: '#1db954', tertiary: '#89d4a2' }
-          : { primary: '#1f0d0d', secondary: '#e04f4f', tertiary: '#d9a152' },
+        artist: 'YouTube',
+        type: 'youtube',
+        palette: { primary: '#1f0d0d', secondary: '#e04f4f', tertiary: '#d9a152' },
         duration: 0
       }
     });
