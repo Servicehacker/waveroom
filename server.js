@@ -279,45 +279,6 @@ app.get('/api/search', async (req, res) => {
   }
 });
 
-// Integration status & OAuth placeholders (configured via .env)
-app.get('/api/integrations/status', (_req, res) => {
-  res.json({
-    youtubeConfigured: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
-    spotifyConfigured: Boolean(process.env.SPOTIFY_CLIENT_ID && process.env.SPOTIFY_CLIENT_SECRET)
-  });
-});
-
-app.get('/api/auth/youtube/login', (_req, res) => {
-  if (!process.env.GOOGLE_CLIENT_ID) {
-    return res.status(501).json({
-      error: 'Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in your environment to enable YouTube OAuth login.'
-    });
-  }
-  const params = new URLSearchParams({
-    client_id: process.env.GOOGLE_CLIENT_ID,
-    redirect_uri: process.env.GOOGLE_REDIRECT_URI || `http://localhost:${PORT}/api/auth/youtube/callback`,
-    response_type: 'code',
-    scope: 'https://www.googleapis.com/auth/youtube.readonly',
-    access_type: 'offline'
-  });
-  res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params}`);
-});
-
-app.get('/api/auth/spotify/login', (_req, res) => {
-  if (!process.env.SPOTIFY_CLIENT_ID) {
-    return res.status(501).json({
-      error: 'Set SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET in your environment to enable Spotify OAuth login.'
-    });
-  }
-  const params = new URLSearchParams({
-    client_id: process.env.SPOTIFY_CLIENT_ID,
-    redirect_uri: process.env.SPOTIFY_REDIRECT_URI || `http://localhost:${PORT}/api/auth/spotify/callback`,
-    response_type: 'code',
-    scope: 'playlist-read-private streaming user-read-email user-read-private'
-  });
-  res.redirect(`https://accounts.spotify.com/authorize?${params}`);
-});
-
 // Cover art served from our own address so the page can read its colours
 app.get('/api/art', async (req, res) => {
   const yt = String(req.query.v || '');

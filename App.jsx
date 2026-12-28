@@ -67,11 +67,6 @@ function TopBar() {
 <option defaultValue={"60"}>{"60 min"}</option>
 </select>
 </div>
-<div className={"settings-divider"} />
-<div className={"settings-integrations"}>
-<a href={"/api/auth/youtube/login"} className={"btn btn-subtle btn-block"} id={"yt-login-link"}>{"Connect YouTube Music"}</a>
-<a href={"/api/auth/spotify/login"} className={"btn btn-subtle btn-block"} id={"sp-login-link"}>{"Connect Spotify"}</a>
-</div>
 </div>
 </header>
   );
@@ -174,7 +169,6 @@ function Player() {
 <input id={"playlist-title-input"} className={"input-full"} type={"text"} maxLength={"80"} placeholder={"Optional label"} />
 <button className={"btn btn-primary"} type={"submit"}>{"Queue Link"}</button>
 </div>
-<p className={"helper-note"}>{"Connect your accounts in Settings for personal playlists (OAuth via .env)."}</p>
 </form>
 </div>
 </details>
