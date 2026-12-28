@@ -1145,13 +1145,24 @@ export default function startRoom() {
     document.body.dataset.sheet = name;
     if (name) document.querySelector(`.side-tab[data-side="${name}"]`).click();
   };
-  document.querySelectorAll('[data-sheet]').forEach((b) => b.addEventListener('click', () => openSheet(b.dataset.sheet)));
+  document.querySelectorAll('[data-sheet]').forEach((b) => b.addEventListener('click', () => openSheet(document.body.dataset.sheet === b.dataset.sheet ? '' : b.dataset.sheet)));
+  document.getElementById('find-btn').addEventListener('click', () => { openSheet(''); document.getElementById('search-input').focus(); });
   document.getElementById('sheet-close').addEventListener('click', () => openSheet(''));
   document.getElementById('sleep-btn').addEventListener('click', () => {
     sleepTimerSelect.selectedIndex = (sleepTimerSelect.selectedIndex + 1) % sleepTimerSelect.options.length;
     sleepTimerSelect.dispatchEvent(new Event('change'));
     showToast(`Sleep timer: ${sleepTimerSelect.selectedOptions[0].textContent}`);
   });
+  setInterval(() => {
+    const track = roomState?.queue[roomState.currentIndex];
+    if (!track) return;
+    document.getElementById('lyr-title').textContent = track.title;
+    document.getElementById('lyr-artist').textContent = track.artist;
+    const art = document.getElementById('lyr-art');
+    const src = track.videoId ? `/api/art?v=${track.videoId}` : track.artworkUrl || '';
+    art.hidden = !src;
+    if (src && art.getAttribute('src') !== src) art.src = src;
+  }, 400);
   const peek = document.getElementById('lyric-peek');
   setInterval(() => {
     peek.firstChild.textContent = parsedLyrics[activeLyricIdx]?.text || '';

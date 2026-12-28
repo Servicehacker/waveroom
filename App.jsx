@@ -1,3 +1,5 @@
+import { GlassButton } from './vendor/glass/glass-button';
+import { GlassCard } from './vendor/glass/glass-card';
 import { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import startRoom from './controller.js';
@@ -87,7 +89,12 @@ function Player() {
 </div>
 </div>
 <div id="lyric-peek" aria-hidden="true"><b></b><span></span></div>
-<div className={"now-playing"} id={"now-playing"}><div className={"np-bars"} aria-hidden={"true"}><i /><i /><i /></div><div className={"np-text"}><small id={"np-state"}>{"Paused"}</small><h2 className={"track-title"} id={"track-title"}>{"Midnight Pulse"}</h2><p className={"track-artist"} id={"track-artist"}>{"Ammoi-sync Synth"}</p></div></div>
+
+
+
+
+
+<GlassCard className="deck">
 <div className={"visualizer-frame"} id={"visualizer-frame"}>
 <video id={"live-artwork-video"} className={"artwork-media"} muted loop playsInline hidden />
 <img id={"static-artwork-img"} className={"artwork-media"} alt={"Track artwork"} crossOrigin={"anonymous"} hidden />
@@ -96,6 +103,7 @@ function Player() {
 <div id={"reaction-layer"} className={"reaction-layer"} aria-hidden={"true"} />
 <button id={"sync-overlay-btn"} className={"sync-overlay"} type={"button"} hidden>{" Tap to Sync Live Audio "}</button>
 </div>
+<div className={"now-playing"} id={"now-playing"}><div className={"np-bars"} aria-hidden={"true"}><i /><i /><i /></div><div className={"np-text"}><small id={"np-state"}>{"Paused"}</small><h2 className={"track-title"} id={"track-title"}>{"Midnight Pulse"}</h2><p className={"track-artist"} id={"track-artist"}>{"Ammoi-sync Synth"}</p></div></div>
 <div className={"progress-area"}>
 <input id={"seek-slider"} className={"seek-slider"} type={"range"} min={"0"} max={"180"} step={"0.1"} defaultValue={"0"} aria-label={"Seek track position"} />
 <div className={"time-row"}>
@@ -105,24 +113,24 @@ function Player() {
 </div>
 <div className={"transport-row"}>
 <div className={"transport-buttons"}>
-<button id={"prev-btn"} className={"icon-btn"} type={"button"} aria-label={"Previous track"} title={"Previous"}>
+<GlassButton data-g pull={false} id={"prev-btn"} className={"icon-btn"} type={"button"} aria-label={"Previous track"} title={"Previous"}>
 <svg width={"20"} height={"20"} viewBox={"0 0 24 24"} fill={"currentColor"} aria-hidden={"true"}>
 <path d={"M6 6h2v12H6zm3.5 6 8.5 6V6z"} />
 </svg>
-</button>
-<button id={"play-pause-btn"} className={"play-btn"} type={"button"} aria-label={"Play"} title={"Play / Pause"}>
+</GlassButton>
+<GlassButton data-g pull={false} id={"play-pause-btn"} className={"play-btn"} type={"button"} aria-label={"Play"} title={"Play / Pause"}>
 <svg id={"play-icon"} width={"22"} height={"22"} viewBox={"0 0 24 24"} fill={"currentColor"} aria-hidden={"true"}>
 <path d={"M8 5v14l11-7z"} />
 </svg>
 <svg id={"pause-icon"} width={"22"} height={"22"} viewBox={"0 0 24 24"} fill={"currentColor"} aria-hidden={"true"} hidden>
 <path d={"M6 5h4v14H6zm8 0h4v14h-4z"} />
 </svg>
-</button>
-<button id={"next-btn"} className={"icon-btn"} type={"button"} aria-label={"Next track"} title={"Next"}>
+</GlassButton>
+<GlassButton data-g pull={false} id={"next-btn"} className={"icon-btn"} type={"button"} aria-label={"Next track"} title={"Next"}>
 <svg width={"20"} height={"20"} viewBox={"0 0 24 24"} fill={"currentColor"} aria-hidden={"true"}>
 <path d={"M16 6h2v12h-2zM6 6l8.5 6L6 18z"} />
 </svg>
-</button>
+</GlassButton>
 </div>
 <div className={"volume-group"}>
 <button id={"mute-btn"} className={"icon-btn icon-btn-sm"} type={"button"} aria-label={"Mute"}>
@@ -134,7 +142,8 @@ function Player() {
 <input id={"volume-slider"} className={"volume-slider"} type={"range"} min={"0"} max={"1"} step={"0.01"} defaultValue={"0.75"} aria-label={"Volume"} />
 </div>
 </div>
-<nav className="player-nav"><button type="button" data-sheet="queue">☰ Queue</button><button type="button" id="sleep-btn">☾ Sleep timer</button><button type="button" data-sheet="lyrics">♪ Lyrics</button><button type="button" data-sheet="chat">✉ Chat</button></nav>
+</GlassCard>
+<GlassCard className="player-nav"><GlassButton data-g pull={false} data-sheet="queue">Queue</GlassButton><GlassButton data-g pull={false} data-sheet="lyrics">Lyrics</GlassButton><GlassButton data-g pull={false} id="find-btn">Search</GlassButton><GlassButton data-g pull={false} data-sheet="chat">Chat</GlassButton><button type="button" id="sleep-btn" hidden></button></GlassCard>
 <div className={"reaction-bar"} aria-label={"Quick reactions"}>
 <button className={"react-btn"} type={"button"} data-emoji={"🔥"}>{"🔥"}</button>
 <button className={"react-btn"} type={"button"} data-emoji={"✨"}>{"✨"}</button>
@@ -188,6 +197,7 @@ function Sidebar() {
 <button className={"side-tab"} type={"button"} data-side={"chat"}>{"Chat"}</button>
 </div>
 <div id={"side-lyrics"} className={"side-panel lyrics-panel"}>
+<div className="lyr-head"><img id="lyr-art" alt="" /><div><b id="lyr-title"></b><span id="lyr-artist"></span></div></div>
 <button type="button" id="roman-btn" aria-pressed="true">Aa Romanised</button>
 <div className={"lyrics-header"}>
 <span id={"lyrics-state-badge"} className={"lyrics-badge"}>{"Paused"}</span>
@@ -241,7 +251,8 @@ function App() {
   // Runs once, after the page is on screen
   useEffect(() => { startRoom(); }, []);
   return (
-<><button type="button" id="sheet-close" aria-label="Close">⌄</button>
+<><link rel="stylesheet" href="/glass.css" precedence="default" />
+<button type="button" id="sheet-close" aria-label="Close">⌄</button>
 
 <div className={"ambient-bg"} id={"ambient-bg"} aria-hidden={"true"} />
 <div className={"blobs"} aria-hidden={"true"}><i /><i /><i /></div>
