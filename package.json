@@ -1,17 +1,21 @@
 {
-  "name": "sync-music",
+  "name": "ammoi-sync",
   "version": "1.0.0",
   "description": "Real-time synchronized music listening rooms with dynamic artwork theming, animated lyrics, equalizer, and rich chat.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check public/app.js"
+    "check": "node --check server.js",
+    "postinstall": "esbuild App.jsx --bundle --minify --jsx=automatic --define:process.env.NODE_ENV=\\\"production\\\" --outfile=public/bundle.js"
   },
   "keywords": [],
   "type": "commonjs",
   "dependencies": {
+    "esbuild": "^0.28.2",
     "express": "^5.3.0",
     "multer": "^2.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "ws": "^8.23.4"
   }
 }

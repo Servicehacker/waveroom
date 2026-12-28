@@ -58,12 +58,12 @@ const DEFAULT_TRACKS = [
   {
     id: 'builtin-midnight-pulse',
     title: 'Midnight Pulse',
-    artist: 'Waveroom Synth',
+    artist: 'Ammoi-sync Synth',
     type: 'synth',
     preset: 'midnight',
     duration: 180,
     palette: { primary: '#1e120c', secondary: '#e07a3d', tertiary: '#c9a679' },
-    lrc: `[00:00.00]♪ Midnight Pulse — Waveroom Synth
+    lrc: `[00:00.00]♪ Midnight Pulse — Ammoi-sync Synth
 [00:08.00]Warm analog chords drifting through the dark
 [00:18.00]Two screens, one room, synced beat by beat
 [00:30.00]Let the low-end settle in the quiet
@@ -77,12 +77,12 @@ const DEFAULT_TRACKS = [
   {
     id: 'builtin-amber-drift',
     title: 'Amber Drift',
-    artist: 'Waveroom Synth',
+    artist: 'Ammoi-sync Synth',
     type: 'synth',
     preset: 'amber',
     duration: 210,
     palette: { primary: '#1d160c', secondary: '#d9a152', tertiary: '#8ea8a1' },
-    lrc: `[00:00.00]♪ Amber Drift — Waveroom Synth
+    lrc: `[00:00.00]♪ Amber Drift — Ammoi-sync Synth
 [00:10.00]Golden horizon stretching wide
 [00:24.00]Soft keys floating on slow waves
 [00:42.00]No rush, just rhythm in the room
@@ -93,12 +93,12 @@ const DEFAULT_TRACKS = [
   {
     id: 'builtin-analog-rain',
     title: 'Analog Rain',
-    artist: 'Waveroom Synth',
+    artist: 'Ammoi-sync Synth',
     type: 'synth',
     preset: 'analog',
     duration: 195,
     palette: { primary: '#0d191b', secondary: '#4fb3aa', tertiary: '#d49a6a' },
-    lrc: `[00:00.00]♪ Analog Rain — Waveroom Synth
+    lrc: `[00:00.00]♪ Analog Rain — Ammoi-sync Synth
 [00:12.00]Raindrops tapping on a midnight window
 [00:28.00]Deep teal shadows across the glass
 [00:48.00]Tape loops spinning in perfect time
@@ -658,5 +658,5 @@ wss.on('connection', (ws) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Waveroom listening on http://localhost:${PORT}`);
+  console.log(`Ammoi-sync listening on http://localhost:${PORT}`);
 });
