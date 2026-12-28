@@ -644,7 +644,7 @@ button { border-radius: 999px; }
 .blobs i:nth-child(2) { background: radial-gradient(circle, #22d3ee 0 28%, transparent 68%); top: 30vh; right: -40vmax; animation-duration: 23s; animation-delay: -8s; }
 .blobs i:nth-child(3) { background: radial-gradient(circle, #8b5cf6 0 32%, transparent 68%); bottom: -35vmax; left: -20vmax; animation-duration: 29s; animation-delay: -14s; }
 @keyframes float { to { transform: translate(22vw, 18vh) scale(1.25); } }
-.glass-panel, .now-playing, .add-music, .app-shell button {
+.glass-panel, .now-playing, .add-music, .app-shell button:not([data-g]) {
   background: linear-gradient(135deg, rgba(255,255,255,.14), rgba(255,255,255,.02) 45%, rgba(255,255,255,.09));
   border: 1px solid rgba(255,255,255,.18);
   box-shadow: inset 1.5px 1.5px 1px rgba(255,255,255,.45), inset -1px -1px 1px rgba(255,255,255,.22), inset 0 0 22px rgba(255,255,255,.09), 0 12px 32px rgba(5,0,30,.3);
@@ -653,8 +653,8 @@ button { border-radius: 999px; }
 /* Edge refraction on the larger panels; Chromium only, others keep the blur above */
 .settings-popover, .composer-popover { background: rgba(35,20,75,.88); }
 .app-shell #play-pause-btn { background: rgba(255,255,255,.88); color: #1a0d3d; }
-.app-shell button:active { transform: scale(.94); }
-.app-shell button { transition: transform .25s cubic-bezier(.3,1.8,.5,1); }
+.app-shell button:not([data-g]):active { transform: scale(.94); }
+.app-shell button:not([data-g]) { transition: transform .25s cubic-bezier(.3,1.8,.5,1); }
 .app-shell input:not([type=range]), .app-shell select, .app-shell textarea { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); border-radius: 999px; box-shadow: inset 0 2px 8px rgba(0,0,0,.18); }
 .app-shell textarea { border-radius: 18px; }
 .visualizer-frame { background: rgba(255,255,255,.04); border-radius: 26px; box-shadow: inset 0 0 30px rgba(255,255,255,.1); }
@@ -777,3 +777,34 @@ body[data-sheet="lyrics"][data-sheet] .app-shell .sidebar { inset: 0 0 auto; hei
 body[data-sheet="lyrics"][data-sheet] #sheet-close { top: 8px; }
 @media (orientation: landscape) and (max-height: 600px) { body[data-sheet="lyrics"][data-sheet] .app-shell .sidebar { inset: 0 50% 0 0; height: auto; border-radius: 0; } }
 #sheet-close { color: #14081f !important; font-size: 1.4rem; }
+
+/* Final design: B while playing, C with glass for lyrics (official Liquid Glass UI) */
+#lyric-peek { display: none; }
+.deck { order: 1; border-radius: 40px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.deck > * { flex: none; width: 100%; }
+.player-nav { order: 2 !important; border-radius: 40px; padding: 6px; display: flex; justify-content: space-around; }
+.player-nav button[data-g] { padding: 0 12px; color: #fff; }
+#play-pause-btn { width: 80px; height: 80px; padding: 0; }
+#prev-btn, #next-btn { width: 52px; height: 52px; padding: 0; color: #fff; }
+.lyr-head { display: none; }
+body[data-sheet="lyrics"] .lyr-head { display: flex; gap: 14px; align-items: center; text-align: left; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,.2); }
+#lyr-art { width: 64px; height: 64px; border-radius: 16px; object-fit: cover; } .lyr-head div { display: grid; min-width: 0; }
+body[data-sheet="lyrics"][data-sheet] .app-shell .sidebar { inset: 10px 10px auto; height: calc(100dvh - 260px); border-radius: 36px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.3); box-shadow: inset 0 1px 1px rgba(255,255,255,.5), 0 12px 32px rgba(0,0,0,.35); backdrop-filter: blur(20px); }
+body[data-sheet="lyrics"][data-sheet] .player-stage { inset: auto 10px 8px; top: calc(100dvh - 240px); gap: 8px; }
+body[data-sheet="lyrics"] .deck > :is(.visualizer-frame, .now-playing) { height: 0; min-height: 0; opacity: 0; overflow: hidden; margin: -7px 0; }
+body[data-sheet="lyrics"] #sheet-close { display: none !important; }
+.lyric-line { text-align: left; }
+@media (orientation: landscape) and (max-height: 600px) {
+  .player-stage > .deck { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
+  .deck > * { grid-column: 2; } .deck > .visualizer-frame { grid-column: 1; grid-row: 1 / span 5; max-height: 70vh; }
+  .player-stage > .player-nav { grid-column: 1 / -1; }
+  body[data-sheet="lyrics"][data-sheet] .app-shell .sidebar { inset: 8px 50% 8px 8px; height: auto; }
+  body[data-sheet="lyrics"][data-sheet] .player-stage { inset: 8px 8px 8px 52%; }
+  body[data-sheet="lyrics"] .deck { display: flex; }
+}
+/* Keep the bottom bar (and the Lyrics toggle) on screen */
+body[data-sheet="lyrics"][data-sheet] .app-shell .sidebar { height: calc(100dvh - 330px); }
+body[data-sheet="lyrics"][data-sheet] .player-stage { top: calc(100dvh - 312px); }
+body[data-sheet="lyrics"] .deck { padding: 14px 18px; gap: 8px; }
+.app-shell #play-pause-btn { color: #fff !important; }
+@media (orientation: landscape) and (max-height: 600px) { body[data-sheet="lyrics"][data-sheet] .app-shell .sidebar { height: auto; } body[data-sheet="lyrics"][data-sheet] .player-stage { top: 8px; } }
