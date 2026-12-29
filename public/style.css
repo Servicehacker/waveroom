@@ -114,3 +114,29 @@ body[data-sheet="lyrics"] #cover-art { display: none; }
 }
 .visualizer-frame.has-embed::before { display: none; }
 @media (orientation: portrait) { #cover-art { height: clamp(130px, 22dvh, 300px); } .player-stage:has(#cover-art:not([hidden])) { gap: 8px; } }
+
+/* New look: app bar, Audio/Video, ambient colour, lyrics mini card */
+.appbar { display: flex; justify-content: space-between; align-items: center; max-width: 480px; margin: 0 auto; padding: 10px 22px; }
+.appbar > button { width: 44px; height: 44px; padding: 9px; background: rgba(255,255,255,.12); }
+.mode { display: flex; padding: 4px; border-radius: 99px; background: rgba(255,255,255,.12); } .mode button { background: none; padding: 6px 16px; }
+.mode button[aria-pressed="true"] { background: #fff; color: #000; }
+body:not(.show-room) .topbar { display: none; }
+html { background: #060509; }
+body { background: transparent; }
+.blobs { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; contain: strict; pointer-events: none; }
+.blobs i { position: absolute; width: 110vmax; height: 110vmax; border-radius: 50%; animation: drift 20s ease-in-out infinite alternate; will-change: transform; }
+.blobs i:nth-child(1) { top: -60vmax; left: -50vmax; background: radial-gradient(circle, color-mix(in srgb, var(--bg1) 70%, transparent), transparent 65%); }
+.blobs i:nth-child(2) { bottom: -70vmax; right: -55vmax; animation-duration: 24s; background: radial-gradient(circle, color-mix(in srgb, var(--bg2) 45%, transparent), transparent 65%); }
+.blobs i:nth-child(3) { display: none; }
+@keyframes drift { to { transform: translate(12vw, 8vh) scale(1.2); } }
+body.video-mode #cover-art { display: none; }
+body.video-mode:not([data-sheet="lyrics"]) .visualizer-frame.has-embed { height: 46dvh; }
+.transport-buttons { gap: 26px; }
+body[data-sheet="lyrics"] .lyr-head { display: flex; gap: 12px; align-items: center; cursor: pointer; }
+#lyr-art { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; } .lyr-head div { display: grid; min-width: 0; }
+body[data-sheet="lyrics"] .appbar { display: none; }
+body[data-sheet="queue"] .appbar, body[data-sheet="chat"] .appbar { visibility: hidden; }
+.queue-head { font-weight: 500; } .queue-head small { font-size: .8rem; opacity: .6; }
+.sidebar { animation: sheet-up .35s cubic-bezier(.2,.9,.3,1.1); } @keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } }
+@media (orientation: landscape) and (max-height: 600px) { .appbar { display: none; } }
+@media (prefers-reduced-motion: reduce) { .blobs i, .sidebar { animation: none; } }
