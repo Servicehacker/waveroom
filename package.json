@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "check": "node --check server.js",
-    "postinstall": "node fetch-glass.mjs && tailwindcss -i glass.css -o public/glass.css --minify && esbuild App.jsx --bundle --minify --jsx=automatic --define:process.env.NODE_ENV=\\\"production\\\" --outfile=public/bundle.js"
+    "postinstall": "esbuild App.jsx --bundle --minify --jsx=automatic --define:process.env.NODE_ENV=\\\"production\\\" --outfile=public/bundle.js"
   },
   "keywords": [],
   "type": "commonjs",

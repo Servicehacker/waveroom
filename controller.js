@@ -271,6 +271,7 @@ export default function startRoom() {
   }
 
   function updateActiveLyric(pos) {
+    pos += lyricOffset;
     const isPlaying = Boolean(roomState && roomState.isPlaying);
     lyricsPanelEl.classList.toggle('is-paused', !isPlaying);
     lyricsStateBadge.textContent = isPlaying ? 'Synced' : 'Paused';
@@ -297,13 +298,14 @@ export default function startRoom() {
   // Word highlight. The lyrics only time whole lines, so words are estimated by length.
   function sweep() {
     requestAnimationFrame(sweep);
+    if (document.body.dataset.sheet !== 'lyrics') return;
     const line = parsedLyrics[activeLyricIdx];
     const el = lyricsLinesEl.querySelector('.lyric-line.is-active');
     if (!line || !el || !roomState) return;
     const words = el.querySelectorAll('span');
     const next = parsedLyrics[activeLyricIdx + 1];
     const length = Math.max(0.5, Math.min(next ? next.time - line.time : 5, words.length * 0.55 + 1));
-    let done = ((getExpectedPosition() - line.time) / length) * line.text.length;
+    let done = ((getExpectedPosition() + lyricOffset - line.time) / length) * line.text.length;
     words.forEach((w) => {
       const fill = Math.max(0, Math.min(1, done / w.textContent.length));
       w.style.setProperty('--f', fill);
@@ -357,8 +359,9 @@ export default function startRoom() {
   }
 
   let shownLrc = '';
+  let lyricOffset = 0;
   const lyricsTried = new Set();
-  async function findLyrics(track) {
+  async function findLyrics(track, force) {
     if (track.lrc || track.type === 'synth' || lyricsTried.has(track.id) || /^(YouTube|Spotify) Link$/.test(track.title)) return;
     lyricsTried.add(track.id);
     // Video titles carry extras that stop lyrics matching
@@ -368,7 +371,7 @@ export default function startRoom() {
     try {
       const data = await (await fetch(`/api/lyrics?q=${encodeURIComponent(q)}`)).json();
       const now = roomState.queue[roomState.currentIndex];
-      if (data.lrc && now && now.id === track.id && !now.lrc) send({ type: 'setLyrics', lrc: data.lrc });
+      if (data.lrc && now && now.id === track.id && (force || !now.lrc)) send({ type: 'setLyrics', lrc: data.lrc });
     } catch { /* lyrics are optional */ }
   }
 
@@ -1141,12 +1144,59 @@ export default function startRoom() {
   }
 
   // Player layout: bottom buttons open the side panel as a sheet
+  // Song menu, lyric offset and full screen lyrics
+  const menu = document.getElementById('more-menu');
+  document.getElementById('more-btn').addEventListener('click', () => { menu.hidden = false; });
+  document.getElementById('menu-close').addEventListener('click', () => { menu.hidden = true; });
+  document.querySelectorAll('[data-offset]').forEach((b) => b.addEventListener('click', () => {
+    lyricOffset = Math.round((lyricOffset + Number(b.dataset.offset)) * 10) / 10;
+    document.getElementById('offset-val').textContent = `${lyricOffset * 1000} ms`;
+  }));
+  document.getElementById('copy-line').addEventListener('click', () => {
+    const line = parsedLyrics[activeLyricIdx];
+    if (line) navigator.clipboard.writeText(line.text).then(() => showToast('Line copied'), () => showToast('Could not copy'));
+  });
+  document.getElementById('refetch-btn').addEventListener('click', () => {
+    const track = roomState?.queue[roomState.currentIndex];
+    if (!track) return;
+    lyricsTried.delete(track.id);
+    findLyrics({ ...track, lrc: '' }, true);
+    menu.hidden = true;
+  });
+  document.getElementById('full-btn').addEventListener('click', () => {
+    if (document.body.dataset.sheet !== 'lyrics') { openSheet('lyrics'); return; }
+    document.body.classList.toggle('lyrics-full');
+  });
+  // YouTube tells us the length once the video loads
+  setInterval(() => {
+    const track = roomState?.queue[roomState.currentIndex];
+    if (track?.videoId && ytReady) {
+      const length = yt.getDuration();
+      if (length) { track.duration = length; document.getElementById('total-time').textContent = formatTime(length); }
+    }
+  }, 1000);
+
+  // Artwork is the cover; the YouTube player stays visible underneath
+  const cover = document.getElementById('cover-art');
+  cover.addEventListener('load', () => {
+    if (cover.naturalWidth <= 120) cover.src = cover.src.replace('maxresdefault', 'mqdefault');
+  });
+  setInterval(() => {
+    const id = roomState?.queue[roomState.currentIndex]?.videoId;
+    cover.hidden = !id;
+    if (id && cover.dataset.id !== id) {
+      cover.dataset.id = id;
+      cover.src = `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
+    }
+  }, 300);
+
   const openSheet = (name) => {
+    if (name !== 'lyrics') document.body.classList.remove('lyrics-full');
     document.body.dataset.sheet = name;
     if (name) document.querySelector(`.side-tab[data-side="${name}"]`).click();
   };
   document.querySelectorAll('[data-sheet]').forEach((b) => b.addEventListener('click', () => openSheet(document.body.dataset.sheet === b.dataset.sheet ? '' : b.dataset.sheet)));
-  document.getElementById('find-btn').addEventListener('click', () => { openSheet(''); document.getElementById('search-input').focus(); });
+  document.getElementById('find-top').addEventListener('click', () => { openSheet(''); document.getElementById('search-input').focus(); });
   document.getElementById('sheet-close').addEventListener('click', () => openSheet(''));
   document.getElementById('sleep-btn').addEventListener('click', () => {
     sleepTimerSelect.selectedIndex = (sleepTimerSelect.selectedIndex + 1) % sleepTimerSelect.options.length;
@@ -1169,7 +1219,6 @@ export default function startRoom() {
     peek.lastChild.textContent = parsedLyrics[activeLyricIdx + 1]?.text || '';
   }, 250);
 
-  drawVisualizer();
   connectWebSocket(roomId);
 })();
 
@@ -1182,52 +1231,6 @@ export default function startRoom() {
   document.addEventListener('input', fill);
   fill();
 
-  // Flowing silk background in the cover colours
-  const cv = document.getElementById('silk');
-  const gl = cv.getContext('webgl', { antialias: false });
-  if (!gl) return;
-  const program = gl.createProgram();
-  const add = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(program, s); };
-  add(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}');
-  add(gl.FRAGMENT_SHADER, `precision mediump float;
-    uniform vec2 r; uniform float t; uniform vec3 a, b, c;
-    void main(){
-      vec2 u = (gl_FragCoord.xy * 2. - r) / min(r.x, r.y);
-      for (float i = 1.; i < 4.; i++) u += .55 / i * sin(i * 1.3 * u.yx + t * .35 + i * 1.7);
-      vec3 col = vec3(.03, .02, .09);
-      col += a * pow(.5 + .5 * sin(u.x * 1.6), 4.) * .75;
-      col += b * pow(.5 + .5 * sin(u.y * 1.4 + 2.), 4.) * .65;
-      col += c * pow(.5 + .5 * sin((u.x + u.y) * 1.1 + 4.), 5.) * .7;
-      gl_FragColor = vec4(col, 1.);
-    }`);
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const at = (n) => gl.getUniformLocation(program, n);
-  const rgb = (name) => {
-    const v = getComputedStyle(document.documentElement).getPropertyValue(name);
-    const n = (v.match(/[\d.]+/g) || [128, 64, 200]).slice(0, 3).map(Number);
-    return n.map((x) => (v.trim().startsWith('color(') ? x : x / 255));
-  };
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.documentElement.classList.add('has-silk');
-  let last = 0;
-  const draw = (now) => {
-    requestAnimationFrame(draw);
-    if (now - last < 33) return;
-    last = now;
-    const w = Math.round(innerWidth / 2), h = Math.round(innerHeight / 2);
-    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
-    gl.uniform2f(at('r'), w, h);
-    gl.uniform1f(at('t'), still ? 0 : now / 1000);
-    ['a', 'b', 'c'].forEach((n, i) => gl.uniform3fv(at(n), rgb('--bg' + (i + 1))));
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-  };
-  requestAnimationFrame(draw);
 })();
 
 }

@@ -1,5 +1,3 @@
-import { GlassButton } from './vendor/glass/glass-button';
-import { GlassCard } from './vendor/glass/glass-card';
 import { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import startRoom from './controller.js';
@@ -44,7 +42,8 @@ function TopBar() {
 <path d={"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"} />
 </svg>
 </button>
-<button id={"copy-link-btn"} className={"btn btn-primary"} type={"button"} title={"Copy invite link"}>
+<button type="button" id="find-top">Search</button><button type="button" data-sheet="chat">Chat</button>
+<button className={"btn btn-primary"} id={"copy-link-btn"} type={"button"} className={"btn btn-primary"} type={"button"} title={"Copy invite link"}>
 <span>{"Invite"}</span>
 </button>
 </div>
@@ -94,7 +93,8 @@ function Player() {
 
 
 
-<GlassCard className="deck">
+<div className="deck">
+<img id="cover-art" alt="Cover art" hidden />
 <div className={"visualizer-frame"} id={"visualizer-frame"}>
 <video id={"live-artwork-video"} className={"artwork-media"} muted loop playsInline hidden />
 <img id={"static-artwork-img"} className={"artwork-media"} alt={"Track artwork"} crossOrigin={"anonymous"} hidden />
@@ -104,6 +104,7 @@ function Player() {
 <button id={"sync-overlay-btn"} className={"sync-overlay"} type={"button"} hidden>{" Tap to Sync Live Audio "}</button>
 </div>
 <div className={"now-playing"} id={"now-playing"}><div className={"np-bars"} aria-hidden={"true"}><i /><i /><i /></div><div className={"np-text"}><small id={"np-state"}>{"Paused"}</small><h2 className={"track-title"} id={"track-title"}>{"Midnight Pulse"}</h2><p className={"track-artist"} id={"track-artist"}>{"Ammoi-sync Synth"}</p></div></div>
+<div className="title-actions"><button type="button" id="full-btn" aria-label="Full screen lyrics"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg></button><button type="button" id="more-btn" aria-label="More options"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></button></div>
 <div className={"progress-area"}>
 <input id={"seek-slider"} className={"seek-slider"} type={"range"} min={"0"} max={"180"} step={"0.1"} defaultValue={"0"} aria-label={"Seek track position"} />
 <div className={"time-row"}>
@@ -113,37 +114,30 @@ function Player() {
 </div>
 <div className={"transport-row"}>
 <div className={"transport-buttons"}>
-<GlassButton data-g pull={false} id={"prev-btn"} className={"icon-btn"} type={"button"} aria-label={"Previous track"} title={"Previous"}>
+<button type="button" data-g id={"prev-btn"} className={"icon-btn"} type={"button"} aria-label={"Previous track"} title={"Previous"}>
 <svg width={"20"} height={"20"} viewBox={"0 0 24 24"} fill={"currentColor"} aria-hidden={"true"}>
 <path d={"M6 6h2v12H6zm3.5 6 8.5 6V6z"} />
 </svg>
-</GlassButton>
-<GlassButton data-g pull={false} id={"play-pause-btn"} className={"play-btn"} type={"button"} aria-label={"Play"} title={"Play / Pause"}>
+</button>
+<button type="button" data-g id={"play-pause-btn"} className={"play-btn"} type={"button"} aria-label={"Play"} title={"Play / Pause"}>
 <svg id={"play-icon"} width={"22"} height={"22"} viewBox={"0 0 24 24"} fill={"currentColor"} aria-hidden={"true"}>
 <path d={"M8 5v14l11-7z"} />
 </svg>
 <svg id={"pause-icon"} width={"22"} height={"22"} viewBox={"0 0 24 24"} fill={"currentColor"} aria-hidden={"true"} hidden>
 <path d={"M6 5h4v14H6zm8 0h4v14h-4z"} />
 </svg>
-</GlassButton>
-<GlassButton data-g pull={false} id={"next-btn"} className={"icon-btn"} type={"button"} aria-label={"Next track"} title={"Next"}>
+</button>
+<button type="button" data-g id={"next-btn"} className={"icon-btn"} type={"button"} aria-label={"Next track"} title={"Next"}>
 <svg width={"20"} height={"20"} viewBox={"0 0 24 24"} fill={"currentColor"} aria-hidden={"true"}>
 <path d={"M16 6h2v12h-2zM6 6l8.5 6L6 18z"} />
 </svg>
-</GlassButton>
-</div>
-<div className={"volume-group"}>
-<button id={"mute-btn"} className={"icon-btn icon-btn-sm"} type={"button"} aria-label={"Mute"}>
-<svg width={"18"} height={"18"} viewBox={"0 0 24 24"} fill={"none"} stroke={"currentColor"} strokeWidth={"2"} strokeLinecap={"round"} strokeLinejoin={"round"} aria-hidden={"true"}>
-<polygon points={"11 5 6 9 2 9 2 15 6 15 11 19 11 5"} />
-<path d={"M15.54 8.46a5 5 0 0 1 0 7.07"} />
-</svg>
 </button>
-<input id={"volume-slider"} className={"volume-slider"} type={"range"} min={"0"} max={"1"} step={"0.01"} defaultValue={"0.75"} aria-label={"Volume"} />
+</div>
+
 </div>
 </div>
-</GlassCard>
-<GlassCard className="player-nav"><GlassButton data-g pull={false} data-sheet="queue">Queue</GlassButton><GlassButton data-g pull={false} data-sheet="lyrics">Lyrics</GlassButton><GlassButton data-g pull={false} id="find-btn">Search</GlassButton><GlassButton data-g pull={false} data-sheet="chat">Chat</GlassButton><button type="button" id="sleep-btn" hidden></button></GlassCard>
+<nav className="player-nav"><button type="button" data-sheet="queue"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 6h13v2H3zM3 11h13v2H3zM3 16h9v2H3zM17 11v8l5-4z"/></svg><span>Queue</span></button><button type="button" id="sleep-btn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg><span>Sleep timer</span></button><button type="button" data-sheet="lyrics"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 4h13v2h-3v9l-3 0H8l-4 4zM19 3h3v3h-1v6a2.5 2.5 0 1 1-2-2.5z"/></svg><span>Lyrics</span></button></nav>
+
 <div className={"reaction-bar"} aria-label={"Quick reactions"}>
 <button className={"react-btn"} type={"button"} data-emoji={"🔥"}>{"🔥"}</button>
 <button className={"react-btn"} type={"button"} data-emoji={"✨"}>{"✨"}</button>
@@ -198,7 +192,6 @@ function Sidebar() {
 </div>
 <div id={"side-lyrics"} className={"side-panel lyrics-panel"}>
 <div className="lyr-head"><img id="lyr-art" alt="" /><div><b id="lyr-title"></b><span id="lyr-artist"></span></div></div>
-<button type="button" id="roman-btn" aria-pressed="true">Aa Romanised</button>
 <div className={"lyrics-header"}>
 <span id={"lyrics-state-badge"} className={"lyrics-badge"}>{"Paused"}</span>
 <button id={"edit-lyrics-btn"} className={"text-btn"} type={"button"}>{"Paste .LRC"}</button>
@@ -251,7 +244,24 @@ function App() {
   // Runs once, after the page is on screen
   useEffect(() => { startRoom(); }, []);
   return (
-<><link rel="stylesheet" href="/glass.css" precedence="default" />
+<><div id="more-menu" hidden>
+<div className="grip" />
+<p>Volume</p>
+<div className={"volume-group"}>
+<button id={"mute-btn"} className={"icon-btn icon-btn-sm"} type={"button"} aria-label={"Mute"}>
+<svg width={"18"} height={"18"} viewBox={"0 0 24 24"} fill={"none"} stroke={"currentColor"} strokeWidth={"2"} strokeLinecap={"round"} strokeLinejoin={"round"} aria-hidden={"true"}>
+<polygon points={"11 5 6 9 2 9 2 15 6 15 11 19 11 5"} />
+<path d={"M15.54 8.46a5 5 0 0 1 0 7.07"} />
+</svg>
+</button>
+<input id={"volume-slider"} className={"volume-slider"} type={"range"} min={"0"} max={"1"} step={"0.01"} defaultValue={"0.75"} aria-label={"Volume"} />
+</div>
+<button type="button" id="roman-btn" aria-pressed="true">Romanization</button>
+<div className="offset-row"><button type="button" data-offset="-0.5">−</button><span>Lyrics offset <b id="offset-val">0 ms</b></span><button type="button" data-offset="0.5">+</button></div>
+<button type="button" id="copy-line">Copy current line</button>
+<button type="button" id="refetch-btn">Refetch lyrics</button>
+<button type="button" id="menu-close">Close</button>
+</div>
 <button type="button" id="sheet-close" aria-label="Close">⌄</button>
 
 <div className={"ambient-bg"} id={"ambient-bg"} aria-hidden={"true"} />
