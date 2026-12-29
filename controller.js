@@ -1190,6 +1190,23 @@ export default function startRoom() {
     }
   }, 300);
 
+  // Top bar: back, Audio/Video and room controls
+  document.getElementById('collapse-btn').addEventListener('click', () => { openSheet(''); document.body.classList.remove('show-room'); window.scrollTo(0, 0); });
+  document.getElementById('room-btn').addEventListener('click', () => document.body.classList.toggle('show-room'));
+  ['audio', 'video'].forEach((mode) => document.getElementById(`mode-${mode}`).addEventListener('click', () => {
+    document.body.classList.toggle('video-mode', mode === 'video');
+    document.getElementById('mode-audio').setAttribute('aria-pressed', mode === 'audio');
+    document.getElementById('mode-video').setAttribute('aria-pressed', mode === 'video');
+  }));
+  document.getElementById('shuffle-main').addEventListener('click', () => { send({ type: 'shuffle' }); showToast('Shuffled upcoming songs'); });
+  document.querySelector('.lyr-head').addEventListener('click', () => openSheet(''));
+  setInterval(() => {
+    if (!roomState) return;
+    const known = roomState.queue.reduce((sum, t) => sum + (t.duration || 0), 0);
+    const every = roomState.queue.every((t) => t.duration);
+    document.getElementById('queue-summary').textContent = `${roomState.queue.length} tracks${every ? ` · ${formatTime(known)}` : ''}`;
+  }, 1000);
+
   const openSheet = (name) => {
     if (name !== 'lyrics') document.body.classList.remove('lyrics-full');
     document.body.dataset.sheet = name;

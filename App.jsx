@@ -114,6 +114,7 @@ function Player() {
 </div>
 <div className={"transport-row"}>
 <div className={"transport-buttons"}>
+<button type="button" id="shuffle-main" className="icon-btn" aria-label="Shuffle upcoming"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 4h5v5l-2-2-12 12-2-1.5L17 5.5zM4 5.500l1.5-1.500 5 5L9 10.500zM15 15l1.500-1.500L19 16l2-2v6h-5l2-2z"/></svg></button>
 <button type="button" data-g id={"prev-btn"} className={"icon-btn"} type={"button"} aria-label={"Previous track"} title={"Previous"}>
 <svg width={"20"} height={"20"} viewBox={"0 0 24 24"} fill={"currentColor"} aria-hidden={"true"}>
 <path d={"M6 6h2v12H6zm3.5 6 8.5 6V6z"} />
@@ -208,6 +209,7 @@ function Sidebar() {
 </form>
 </div>
 <div id={"side-queue"} className={"side-panel"} hidden>
+<h2 className="queue-head">Queue <small id="queue-summary"></small></h2>
 <div className="queue-tools"><button type="button" id="shuffle-btn">Shuffle</button><button type="button" id="clear-btn">Clear</button></div>
 <ul id={"queue-list"} className={"queue-list"} />
 </div>
@@ -244,7 +246,8 @@ function App() {
   // Runs once, after the page is on screen
   useEffect(() => { startRoom(); }, []);
   return (
-<><div id="more-menu" hidden>
+<><div className="appbar"><button type="button" id="collapse-btn" aria-label="Back to player"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 8l6 6 6-6 2 2-8 8-8-8z"/></svg></button><div className="mode"><button type="button" id="mode-audio" aria-pressed="true">Audio</button><button type="button" id="mode-video" aria-pressed="false">Video</button></div><button type="button" id="room-btn" aria-label="Room and invite"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 5h20v14h-7v-2h5V7H4v2H2zM2 11a8 8 0 0 1 8 8H8a6 6 0 0 0-6-6zm0 4a4 4 0 0 1 4 4H2z"/></svg></button></div>
+<div id="more-menu" hidden>
 <div className="grip" />
 <p>Volume</p>
 <div className={"volume-group"}>
